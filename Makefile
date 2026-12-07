@@ -1,11 +1,13 @@
-CC = gcc
+C= gcc
 CFLAGS = -Wall -Wextra -O2
 TARGET = dump
+SRC = src/main.c
+INCLUDE = -I include/
 
 all: $(TARGET)
 
 $(TARGET): main.c
-	$(CC) $(CFLAGS) main.c -o $(TARGET)
+	$(CC) $(CFLAGS) $(SRC) -o $(TARGET)
 
 install: $(TARGET)
 	mkdir -p ~/.local/bin

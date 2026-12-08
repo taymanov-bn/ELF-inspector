@@ -1,17 +1,22 @@
 C= gcc
-CFLAGS = -Wall -Wextra -O2
+CFLAGS = -Wall -Wextra -O2 -Iinclude
 TARGET = dump
-SRC = src/main.c
-INCLUDE = -I include/
+SRC = $(wildcard src/*.c)
+OBJ = $(SRC:.c=.o)
 
 all: $(TARGET)
 
-$(TARGET): main.c
+$(TARGET): $(OBJ)
 	$(CC) $(CFLAGS) $(SRC) -o $(TARGET)
+
+%.o: %.c
+	$(CC) $(CFLAGS) -c $< -o $@
 
 install: $(TARGET)
 	mkdir -p ~/.local/bin
 	cp $(TARGET) ~/.local/bin/$(TARGET)
 
 clean:
-	rm -f $(TARGET) *.o
+	rm -f $(TARGET) $(OBJ)
+
+.PHONY: ll install clean

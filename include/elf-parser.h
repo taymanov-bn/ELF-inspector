@@ -1,26 +1,12 @@
 #include <stdint.h>
 #include <ctype.h>
+#include <unistd.h>
 
 #define ELF_32B 32
 #define ELF_64B 64
 
 #define ELF_BITNESS(byte) ((byte) == 1 ? 32 : ((byte) == 2 ? 64 : 0))
 #define ELF_ENDIAN(byte) ((byte) == 1 ? "Little-endian" : ((byte) == 2 ? "Big-endian" : "Unknown"))
-#define ELF_TYPE(byte) (                                                \
-                         (byte) == 0 ? "No file type (ET_NONE)":        \
-                         (byte) == 1 ? "Relocatable file (ET_REL)":     \
-                         (byte) == 2 ? "Executable file (ET_EXEC)":     \
-                         (byte) == 3 ? "Shared object file (ET_DYN)":   \
-                         (byte) == 4 ? "Core file (ET_CORE)" : "Unknown"\
-                        )
-#define ELF_MACHINE(value) (                                    \
-                            (value) == 0x03 ? "x86 (0x03)":     \
-                            (value) == 0x28 ? "ARM (0x28)":     \
-                            (value) == 0x3E ? "x86-64 (0x3E)":  \
-                            (value) == 0xB7 ? "AArch64 (0xB7)": \
-                            (value) == 0xF3 ? "RISC-V (0xF3)":  \
-                            "Unknown"                          \
-)
 
 struct Elf32Header {
     uint8_t e_ident[4];
@@ -64,6 +50,12 @@ struct Elf64Header {
     uint16_t e_shstrndx;  // Индекс секции с именами всех остальных секций
 }__attribute__((packed));
 
+union ElfHeader {
+    char raw_byte[64];
+    struct Elf32Header elf32;
+    struct Elf64Header elf64;
+};
+
 
 /* 
 0x03 (3) = x86, 
@@ -74,10 +66,6 @@ struct Elf64Header {
 */
 
 
-void free_elf32(struct Elf32Header* elf32);
-void free_elf64(struct Elf64Header* elf64);
-int get_bitness(char* path);
-struct Elf32Header* read_elf32(const char* path);
-struct Elf64Header* read_elf64(const char* path);
-int elf32_header(struct Elf32Header* elf32);
-int elf64_header(struct Elf64Header* elf64);
+int get_header_size(const union ElfHeader* elf);
+ssize_t read_elf_header(union ElfHeader* elf, const char* path);
+int print_elf_header(const union ElfHeader* elf, const ssize_t bytes_read);

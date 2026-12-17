@@ -27,6 +27,7 @@ struct Elf32SectionHeader* read_sections(const struct Elf32Header* elf32, const 
     }
 
     if (lseek(fd, elf32->e_shoff, SEEK_SET) == -1) {
+        free(sections);
         close(fd);
         return NULL;
     }
@@ -301,13 +302,12 @@ int dis_asm_riscv32(struct SectionBuffer* section) {
                        mnemonica,
                        regs[rs1],
                        regs[rs2],
-                       (uint32_t)(section->vaddr + i * 4 + imm_0x63)
+                       (uint32_t)(section->vaddr + imm_0x63)
 
                        );
                 break;
         }
-        section->vaddr += (i * 4);
-            
+        section->vaddr += 4;   
     }
 
     return 0;

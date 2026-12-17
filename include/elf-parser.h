@@ -1,3 +1,4 @@
+#pragma once
 #include <stdint.h>
 #include <ctype.h>
 #include <unistd.h>
@@ -55,6 +56,21 @@ union ElfHeader {
     struct Elf32Header elf32;
     struct Elf64Header elf64;
 };
+
+struct Elf32SectionHeader {
+    uint32_t sh_name;
+    uint32_t sh_type;      //  Тип секции (1 = PROGBITS код/данные, 2 = SYMTAB таблица символов, 3 = STRTAB строки, 8 = NOBITS .bss)
+    uint32_t sh_flags;     //  Флаги прав доступа (0x1 = запись W, 0x2 = выделяется в памяти A, 0x4 = исполняемый код X)
+    uint32_t sh_addr;      //  Виртуальный адрес секции в памяти во время работы программы 
+    uint32_t sh_offset;    //  Смещение в файле от самого начала ELF-файла, где лежат сырые байты этой секции
+    uint32_t sh_size;      //  Размер секции в байтах внутри файла (для .bss — размер в памяти)
+    uint32_t sh_link;      //  Ссылка на индекс другой связанной секции
+    uint32_t sh_info;      //  Дополнительная служебная информация о секции
+    uint32_t sh_addralign; //  Требуемое выравнивание секции в памяти (степень двойки)
+    uint32_t sh_entsize;   //  Размер одной записи в байтах, если секция сама является таблицей (иначе 0)
+} __attribute__((packed));
+
+
 
 
 /* 

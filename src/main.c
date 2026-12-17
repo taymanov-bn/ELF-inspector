@@ -24,7 +24,9 @@ int main(int argc, char* argv[]) {
         struct Elf32SectionHeader* sections = read_sections(elf32, path);
         if (!sections) return -1;
         struct Elf32SectionHeader* text = get_section_text(elf32, sections, path);
-        printf("vaddr: %X, offset: %X, size: %X", text->sh_addr, text->sh_offset, text->sh_size);
+        struct SectionBuffer* scText = read_section_text_instructions(text, path);
+        if (!scText) return -1;
+        dis_asm_riscv32(scText);
         free(sections);
     }
 

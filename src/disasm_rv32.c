@@ -16,7 +16,10 @@ struct Elf32SectionHeader* read_sections(const struct Elf32Header* elf32, const 
         return NULL;
     }
 
-    lseek(fd, elf32->e_shoff, SEEK_SET);
+    if (lseek(fd, elf32->e_shoff, SEEK_SET) == -1) {
+        close(fd);
+        return NULL;
+    }
     size_t total_size = elf32->e_shnum * sizeof(struct Elf32SectionHeader);
     ssize_t section_read_bytes = read(fd, sections, total_size);
     if ((size_t)section_read_bytes < 0 || total_size != section_read_bytes ) {
@@ -39,7 +42,10 @@ struct Elf32SectionHeader* get_section_text(const struct Elf32Header* elf32, str
         return NULL;
     }
 
-    lseek(fd, shstrtab_section->sh_offset, SEEK_SET);
+    if (lseek(fd, shstrtab_section->sh_offset, SEEK_SET) == -1) {
+        close(fd);
+        return NULL;
+    }
 
     char* buffer = calloc(1, shstrtab_section->sh_size + 1);
     if (!buffer) {

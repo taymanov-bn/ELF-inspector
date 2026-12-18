@@ -28,6 +28,8 @@ int main(int argc, char* argv[]) {
         if (!scText) return -1;
         dis_asm_riscv32(scText);
         free(sections);
+        free(scText->data);
+        free(scText);
     }
 
     return 0;

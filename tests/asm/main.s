@@ -43,5 +43,6 @@ func:
 loop:
     addi  t3, t3, -1
     bne   t3, zero, loop
+    jal   ra, forward
 end:
     jal   zero, end

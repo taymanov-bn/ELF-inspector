@@ -148,6 +148,12 @@ int dis_asm_riscv32(struct SectionBuffer* section) {
                 (((section->data[i] >> 25) & 0x3F) << 5)  |
                 (((section->data[i] >> 8)  & 0xF)  << 1);
         int32_t imm_0x63 = (int32_t)((uint32_t)raw_b << 19) >> 19;
+        int32_t imm_0x37 = (int32_t)(section->data[i] >> 12);
+        int32_t raw_j = (((section->data[i] >> 31) & 0x1)   << 20) |
+                (((section->data[i] >> 12) & 0xFF)  << 12) |
+                (((section->data[i] >> 20) & 0x1)   << 11) |
+                (((section->data[i] >> 21) & 0x3FF) << 1);
+        int32_t imm_jal = (raw_j << 11) >> 11;
         const char* mnemonica = "unknown";
         switch (opcode) {
             case 0x33:
@@ -155,31 +161,36 @@ int dis_asm_riscv32(struct SectionBuffer* section) {
                     case 0x0:
                         if (funct7 == 0x00) mnemonica = "add";
                         else if (funct7 == 0x20) mnemonica = "sub";
+                        else if (funct7 == 0x01) mnemonica = "mul";
                         break;
                     case 0x1:
                         if (funct7 == 0x00) mnemonica = "sll";
+                        else if (funct7 == 0x01) mnemonica = "mulh";
                         break;
                     case 0x2:
                         if (funct7 == 0x00) mnemonica = "slt";
+                        else if (funct7 == 0x01) mnemonica = "mulhsu";
                         break;
                     case 0x3:
                         if (funct7 == 0x00) mnemonica = "sltu";
+                        else if (funct7 == 0x01) mnemonica = "mulhu";
                         break;
                     case 0x4:
                         if (funct7 == 0x00) mnemonica = "xor";
+                        else if (funct7 == 0x01) mnemonica = "div";
                         break;
                     case 0x5:
                         if (funct7 == 0x00) mnemonica = "srl";
                         else if (funct7 == 0x20) mnemonica = "sra";
+                        else if (funct7 == 0x01) mnemonica = "divu";
                         break;
                     case 0x6:
                         if (funct7 == 0x00) mnemonica = "or";
+                        else if (funct7 == 0x01) mnemonica = "rem";
                         break;
                     case 0x7:
                         if (funct7 == 0x00) mnemonica = "and";
-                        break;
-                    default:
-                        mnemonica = "unknown";
+                        else if (funct7 == 0x01) mnemonica = "remu";
                         break;
                 }
                 printf("%08X:   %08X    %s %s, %s, %s \n", 
@@ -306,6 +317,59 @@ int dis_asm_riscv32(struct SectionBuffer* section) {
                        regs[rs2],
                        (uint32_t)(section->vaddr + imm_0x63)
 
+                       );
+                break;
+            case 0x37:
+                mnemonica = "lui";
+                printf("%08X:   %08X    %s %s, 0x%08X\n",
+                       section->vaddr,
+                       section->data[i], 
+                       mnemonica, 
+                       regs[rd],
+                       imm_0x37
+                       );
+                break;
+            case 0x17:
+                mnemonica = "auipc";
+                printf("%08X:   %08X    %s %s, 0x%08X\n",
+                       section->vaddr,
+                       section->data[i], 
+                       mnemonica, 
+                       regs[rd],
+                       imm_0x37
+                       );
+                break;
+            case 0x67:
+                if (funct3 == 0x0) mnemonica = "jalr";
+                printf("%08X:   %08X    %s %s, %d(%s)\n",
+                       section->vaddr, 
+                       section->data[i],
+                       mnemonica,
+                       regs[rd],
+                       imm_12bit,
+                       regs[rs1]
+                       );
+                break;
+            case 0x6F: 
+                mnemonica = "jal";
+                printf("%08X:   %08X    %s %s, %08X\n",
+                       section->vaddr,
+                       section->data[i],
+                       mnemonica,
+                       regs[rd],
+                       (uint32_t)(section->vaddr + imm_jal)
+                       );
+                break;
+                
+            case 0x73:
+                if (section->data[i] == 0x00000073) puts("ecall");
+                else if (section->data[i] == 0x00100073) puts("ebreak;");
+                break;
+            default:
+                printf("%08X:   %08X    .word 0x%08X\n",
+                       section->vaddr,
+                       section->data[i],
+                       section->data[i]
                        );
                 break;
         }

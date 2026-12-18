@@ -33,7 +33,7 @@ struct Elf32SectionHeader* read_sections(const struct Elf32Header* elf32, const 
     }
     size_t total_size = elf32->e_shnum * sizeof(struct Elf32SectionHeader);
     ssize_t section_read_bytes = read(fd, sections, total_size);
-    if ((size_t)section_read_bytes < 0 || total_size != section_read_bytes ) {
+    if (section_read_bytes < 0 || total_size != (size_t)section_read_bytes ) {
         close(fd);
         free(sections);
         return NULL;
@@ -139,13 +139,15 @@ int dis_asm_riscv32(struct SectionBuffer* section) {
         uint8_t rs1 = (section->data[i] >> 15) & 0x1F;
         uint8_t rs2 = (section->data[i] >> 20) & 0x1F;
         uint8_t funct7 = (section->data[i] >> 25) & 0x7F;
-        int32_t imm = (int32_t)section->data[i] >> 20;
-        int32_t imm_0x23 = (((int32_t)section->data[i] >> 25) << 5) | rd;
+        int32_t imm_12bit = (int32_t)(section->data[i] >> 20);
+        int32_t imm = imm_12bit - (imm_12bit >> 11 == 1 ? 0x1000 : 0);
+
+        int32_t imm_0x23 = (int32_t)(((section->data[i] >> 25) << 5) | rd);
         int32_t raw_b = (((section->data[i] >> 31) & 0x1)  << 12) |
                 (((section->data[i] >> 7)  & 0x1)  << 11) |
                 (((section->data[i] >> 25) & 0x3F) << 5)  |
                 (((section->data[i] >> 8)  & 0xF)  << 1);
-        int32_t imm_0x63 = (raw_b << 19) >> 19;
+        int32_t imm_0x63 = (int32_t)((uint32_t)raw_b << 19) >> 19;
         const char* mnemonica = "unknown";
         switch (opcode) {
             case 0x33:

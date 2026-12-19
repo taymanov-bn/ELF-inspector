@@ -70,8 +70,8 @@ struct Elf32SectionHeader* get_section_text(const struct Elf32Header* elf32, str
         free(buffer);
         return NULL;
     }
-
     for (uint16_t i = 0; i < elf32->e_shnum; i++) {
+        if (elf32_sections[i].sh_name >= shstrtab_section->sh_size) continue;
         if (strcmp(&buffer[elf32_sections[i].sh_name], ".text") == 0) {
             close(fd);
             free(buffer);

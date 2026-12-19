@@ -365,8 +365,13 @@ int dis_asm_riscv32(struct SectionBuffer* section) {
                 break;
                 
             case 0x73:
-                if (section->data[i] == 0x00000073) puts("ecall");
-                else if (section->data[i] == 0x00100073) puts("ebreak");
+                if (section->data[i] == 0x00000073) mnemonica = "ecall";
+                else if (section->data[i] == 0x00100073) mnemonica = "ebreak";
+                printf("%08X:   %08X    %s\n",
+                       section->vaddr,
+                       section->data[i],
+                       mnemonica
+                       );
                 break;
             default:
                 printf("%08X:   %08X    .word 0x%08X\n",

@@ -70,8 +70,8 @@ struct Elf32SectionHeader* get_section_text(const struct Elf32Header* elf32, str
         free(buffer);
         return NULL;
     }
-
     for (uint16_t i = 0; i < elf32->e_shnum; i++) {
+        if (elf32_sections[i].sh_name >= shstrtab_section->sh_size) continue;
         if (strcmp(&buffer[elf32_sections[i].sh_name], ".text") == 0) {
             close(fd);
             free(buffer);
@@ -112,6 +112,7 @@ struct SectionBuffer* read_section_text_instructions(const struct Elf32SectionHe
 
     ssize_t read_bytes = read(fd, text_section->data, section_text->sh_size);
     if (read_bytes < 0) {
+        free(text_section->data);
         free(text_section);
         close(fd);
         return NULL;
@@ -141,8 +142,8 @@ int dis_asm_riscv32(struct SectionBuffer* section) {
         uint8_t funct7 = (section->data[i] >> 25) & 0x7F;
         int32_t imm_12bit = (int32_t)(section->data[i] >> 20);
         int32_t imm = imm_12bit - (imm_12bit >> 11 == 1 ? 0x1000 : 0);
-
-        int32_t imm_0x23 = (int32_t)(((section->data[i] >> 25) << 5) | rd);
+        int32_t imm_0x23_12bit = (int32_t)(((section->data[i] >> 25) << 5) | rd);
+        int32_t imm_0x23 = imm_0x23_12bit - (imm_0x23_12bit >> 11 == 1 ? 0x1000 : 0);
         int32_t raw_b = (((section->data[i] >> 31) & 0x1)  << 12) |
                 (((section->data[i] >> 7)  & 0x1)  << 11) |
                 (((section->data[i] >> 25) & 0x3F) << 5)  |
@@ -153,7 +154,7 @@ int dis_asm_riscv32(struct SectionBuffer* section) {
                 (((section->data[i] >> 12) & 0xFF)  << 12) |
                 (((section->data[i] >> 20) & 0x1)   << 11) |
                 (((section->data[i] >> 21) & 0x3FF) << 1);
-        int32_t imm_jal = (raw_j << 11) >> 11;
+        int32_t imm_jal = raw_j - (raw_j >> 20 == 1 ? 0x200000 : 0);
         const char* mnemonica = "unknown";
         switch (opcode) {
             case 0x33:
@@ -224,10 +225,12 @@ int dis_asm_riscv32(struct SectionBuffer* section) {
                         break;
                     case 0x1:
                         if (funct7 == 0x00) mnemonica = "slli";
+                        imm = (int32_t)((section->data[i] >> 20) & 0x1F);
                         break;
                     case 0x05:
                         if (funct7 == 0x00) mnemonica = "srli";
                         else if (funct7 == 0x20) mnemonica = "srai";
+                        imm = (int32_t)((section->data[i] >> 20) & 0x1F);
                         break;
                 }
                 printf("%08X:   %08X    %s %s, %s, %d\n",
@@ -346,7 +349,7 @@ int dis_asm_riscv32(struct SectionBuffer* section) {
                        section->data[i],
                        mnemonica,
                        regs[rd],
-                       imm_12bit,
+                       imm,
                        regs[rs1]
                        );
                 break;
@@ -362,8 +365,13 @@ int dis_asm_riscv32(struct SectionBuffer* section) {
                 break;
                 
             case 0x73:
-                if (section->data[i] == 0x00000073) puts("ecall");
-                else if (section->data[i] == 0x00100073) puts("ebreak;");
+                if (section->data[i] == 0x00000073) mnemonica = "ecall";
+                else if (section->data[i] == 0x00100073) mnemonica = "ebreak";
+                printf("%08X:   %08X    %s\n",
+                       section->vaddr,
+                       section->data[i],
+                       mnemonica
+                       );
                 break;
             default:
                 printf("%08X:   %08X    .word 0x%08X\n",
